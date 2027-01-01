@@ -58,6 +58,8 @@
       const sheetImages = new Map(sheet.filter(s => Array.isArray(s.images) && s.images.length).map(s => [s.id, s.images]));
       // Name and description come from the sheet for these sarees only: their database text has a typo ("Plan" for "Plain").
       const sheetText = new Map(sheet.filter(s => ['OW-CT-BLK-324'].includes(s.id)).map(s => [s.id, s]));
+      // Sarees marked sold out in the sheet (stock exactly 0).
+      const sheetSoldOut = new Set(sheet.filter(s => s.stock === 0).map(s => s.id));
       const inDb = new Set(rows.map(r => r.id));
       // Sarees that are live in the sheet (with photos) but not in the database yet are shown from the sheet.
       const sheetOnly = sheet.filter(s => !inDb.has(s.id) && s.active !== false && s.stock > 0 && sheetImages.has(s.id));
@@ -66,6 +68,8 @@
         // Photo order is set in the sheet's photo list (saree-images/<n>/order.txt): front, back, then details.
         if (sheetImages.has(saree.id)) { saree.images = sheetImages.get(saree.id); saree.image = saree.images[0]; }
         if (sheetPrices.has(saree.id)) saree.price = sheetPrices.get(saree.id);
+        // Sold out in the sheet wins over the database. To restock such a saree, change its stock in products.js too.
+        if (sheetSoldOut.has(saree.id)) saree.stock = 0;
         const text = sheetText.get(saree.id);
         if (text) { saree.name = text.name; saree.description = text.description; }
         // The sheet knows which sarees come without a blouse piece; don't let an older database row say "with".
